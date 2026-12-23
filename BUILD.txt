@@ -1,0 +1,32 @@
+RDR First Person v1.0.1 - source
+================================
+One C++ file, no C runtime, no external libraries. It hooks RDR.exe's camera frame copy
+(RDR.exe+0x394DE0, game build with SizeOfImage 1516160512) and moves the active camera to John's head.
+
+Files
+  RDRFirstPerson.cpp   the whole mod
+  kernel32.def         imports used from kernel32.dll (for making an import library)
+  user32.def           imports used from user32.dll (GetAsyncKeyState)
+  RDRFirstPerson.ini   default settings
+
+Build with LLVM (how the released .asi was built; works on Linux/WSL or Windows with LLVM installed)
+  llvm-dlltool -m i386:x86-64 -d kernel32.def -l kernel32.lib
+  llvm-dlltool -m i386:x86-64 -d user32.def   -l user32.lib
+  clang --target=x86_64-pc-windows-msvc -O2 -fno-builtin -ffreestanding -fno-exceptions -fno-rtti -mno-stack-arg-probe -c RDRFirstPerson.cpp -o fp.obj
+  lld-link /DLL /NODEFAULTLIB /ENTRY:DllMain /OUT:RDRFirstPerson.asi fp.obj kernel32.lib user32.lib
+
+MSVC (cl.exe) will NOT compile it as-is: HookWrapper uses clang/GCC-style naked inline assembly.
+
+Key offsets (RDR.exe, this build only)
+  0x394DE0   camera frame copy function (hooked; its callers rely on r8 etc. surviving the call,
+             which is why HookWrapper saves every volatile register)
+  0x2C45738  camera manager: cams[] at +8, active index at +0x48; camera frame = cam + 0x190
+  head       *(*(*(cam+0x38)+0x98)+0x600)
+  fallback   *(cam+0x3C8)+0xD70 (+0.62 m up), the smoothed follow target
+
+Camera frame layout (row-vector matrices, Y up)
+  +0x40 right, +0x50 up, +0x60 back (forward = minus this row), +0x70 position; +0x140..0x17F same again
+  +0x180 view, +0x1C0 projection, +0x100 view*proj, +0xC0 view*proj without translation,
+  +0x280 viewport, +0x240 view*proj*viewport, +0x2C0 / +0x390 / +0x3F0 / +0x430 culling planes
+
+Leftovers from development still in the file (not used by the release): MoveCamera, HeadScan/ScanObj, DumpFrame.

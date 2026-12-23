@@ -1,5 +1,5 @@
-// RDRFirstPerson.asi - test build #1 (no CRT, no external libraries)
-// V toggles: camera raised 1 metre. Steam build v42 only.
+// RDR First Person v1.0.1 (no C runtime, no external libraries)
+// V switches between first person and the normal camera. One game build only, see README.md.
 typedef unsigned long long u64; typedef unsigned int u32; typedef unsigned char u8;
 typedef void* HANDLE; typedef int BOOL;
 #define WINAPI __stdcall
